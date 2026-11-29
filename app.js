@@ -408,9 +408,15 @@
   });
 
   document.getElementById('downloadFreePdfBtn').addEventListener('click', function () {
-    var pdfUrl = new URL('Быстрый_старт_3_дня_RadugaAi_бесплатно.pdf', window.location.href).href;
-    window.open(pdfUrl, '_blank', 'noopener,noreferrer');
-    showToast('Открываем PDF «Быстрый старт за 3 дня»...');
+    var host = (window.location && window.location.hostname) ? window.location.hostname.toLowerCase() : '';
+    if (host.indexOf('github.io') !== -1) {
+      var pdfUrl = new URL('Быстрый_старт_3_дня_RadugaAi_бесплатно.pdf', window.location.href).href;
+      window.open(pdfUrl, '_blank', 'noopener,noreferrer');
+      showToast('Открываем PDF «Быстрый старт за 3 дня»...');
+    } else {
+      window.open('https://boosty.to/smallsteps21', '_blank', 'noopener,noreferrer');
+      showToast('Открываем блог SmallSteps на Boosty с бесплатным Постом №1');
+    }
   });
 
   document.getElementById('closeModalBtn').addEventListener('click', closeStarterModal);
@@ -418,8 +424,80 @@
     if (ev.target === this) closeStarterModal();
   });
 
+  var activeLegalTab = 'privacy';
+  function renderLegalModal() {
+    var tabBtns = document.querySelectorAll('[data-legal-tab]');
+    for (var i = 0; i < tabBtns.length; i++) {
+      var t = tabBtns[i].getAttribute('data-legal-tab');
+      tabBtns[i].classList.toggle('active', t === activeLegalTab);
+    }
+    document.getElementById('legalPrivacyPane').style.display = activeLegalTab === 'privacy' ? 'block' : 'none';
+    document.getElementById('legalTermsPane').style.display = activeLegalTab === 'terms' ? 'block' : 'none';
+  }
+
+  function openLegalModal(tabName) {
+    activeLegalTab = (tabName === 'terms') ? 'terms' : 'privacy';
+    renderLegalModal();
+    document.getElementById('legalModal').classList.add('open');
+  }
+
+  function closeLegalModal() {
+    document.getElementById('legalModal').classList.remove('open');
+  }
+
+  document.getElementById('openPrivacyBtn').addEventListener('click', function () {
+    openLegalModal('privacy');
+  });
+  document.getElementById('openTermsBtn').addEventListener('click', function () {
+    openLegalModal('terms');
+  });
+  document.getElementById('bannerOpenPrivacyBtn').addEventListener('click', function () {
+    openLegalModal('privacy');
+  });
+  document.getElementById('closeLegalModalBtn').addEventListener('click', closeLegalModal);
+  document.getElementById('legalModal').addEventListener('click', function (ev) {
+    if (ev.target === this) closeLegalModal();
+  });
+
+  var legalTabBtns = document.querySelectorAll('[data-legal-tab]');
+  for (var ltIdx = 0; ltIdx < legalTabBtns.length; ltIdx++) {
+    legalTabBtns[ltIdx].addEventListener('click', function () {
+      activeLegalTab = this.getAttribute('data-legal-tab');
+      renderLegalModal();
+    });
+  }
+
+  var noticeBar = document.getElementById('privacyNoticeBar');
+  var noticeAccepted = false;
+  try {
+    noticeAccepted = localStorage.getItem('smallsteps_notice_ok_v1') === '1';
+  } catch (e) {
+    noticeAccepted = false;
+  }
+  if (!noticeAccepted && noticeBar) {
+    noticeBar.classList.add('visible');
+  }
+
+  document.getElementById('acceptNoticeBtn').addEventListener('click', function () {
+    if (noticeBar) noticeBar.classList.remove('visible');
+    try {
+      localStorage.setItem('smallsteps_notice_ok_v1', '1');
+    } catch (e) {
+    }
+  });
+
+  function checkLegalHash() {
+    var h = (window.location && window.location.hash) ? window.location.hash.toLowerCase() : '';
+    if (h === '#privacy') openLegalModal('privacy');
+    if (h === '#terms') openLegalModal('terms');
+  }
+  window.addEventListener('hashchange', checkLegalHash);
+
   document.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Escape') closeStarterModal();
+    if (ev.key === 'Escape') {
+      closeStarterModal();
+      closeLegalModal();
+    }
   });
 
   var checkInputs = document.querySelectorAll('[data-starter-check]');
@@ -441,9 +519,13 @@
     });
   }
 
+  
+
   renderFilter();
   renderQuiz();
   renderWeekTabs();
   renderKeeper();
   renderStarterModal();
+  renderLegalModal();
+  checkLegalHash();
 })();
